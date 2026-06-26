@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>使用 Kiro 构建带 AI Agent 聊天机器人的电商网站</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #232f3e;
+            background-color: #f9f9f9;
+        }
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #232f3e 0%, #37475a 100%);
+            color: white;
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .header-content img {
+            height: 30px;
+        }
+        .header-title {
+            font-size: 16px;
+            font-weight: 500;
+        }
+        /* Sidebar Navigation */
+        .layout {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e8e8e8;
+            padding: 20px 0;
+            position: sticky;
+            top: 60px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+        .sidebar a {
+            display: block;
+            padding: 10px 24px;
+            color: #545b64;
+            text-decoration: none;
+            font-size: 14px;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .sidebar a:hover {
+            background: #f2f3f3;
+            color: #0073bb;
+        }
+        .sidebar a.active {
+            border-left-color: #ff9900;
+            color: #0073bb;
+            font-weight: 600;
+            background: #f0f8ff;
+        }
+        .sidebar .nav-section {
+            font-weight: 700;
+            color: #232f3e;
+            padding: 12px 24px 6px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px 60px;
+            max-width: 900px;
+            min-height: 100vh;
+        }
+        h1 {
+            font-size: 32px;
+            color: #232f3e;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #ff9900;
+        }
+        h2 {
+            font-size: 24px;
+            color: #232f3e;
+            margin-top: 40px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        h3 {
+            font-size: 20px;
+            color: #37475a;
+            margin-top: 30px;
+            margin-bottom: 12px;
+        }
+        h4 {
+            font-size: 16px;
+            color: #37475a;
+            margin-top: 24px;
+            margin-bottom: 8px;
+        }
+        p {
+            margin-bottom: 16px;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+        ul, ol {
+            margin-bottom: 16px;
+            padding-left: 24px;
+        }
+        li {
+            margin-bottom: 8px;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+        /* Info boxes */
+        .info-box {
+            background: #f0f8ff;
+            border-left: 4px solid #0073bb;
+            padding: 16px 20px;
+            margin: 20px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .info-box.warning {
+            background: #fff8e1;
+            border-left-color: #ff9900;
+        }
+        .info-box.success {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+        }
+        .info-box p {
+            margin-bottom: 0;
+        }
+        /* Code blocks */
+        pre {
+            background: #1b2838;
+            color: #e8e8e8;
+            padding: 20px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        code {
+            font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+            font-size: 13px;
+        }
+        p code, li code {
+            background: #f2f3f3;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #d63384;
+            font-size: 13px;
+        }
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        th {
+            background: #232f3e;
+            color: white;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        tr:hover td {
+            background: #f9f9f9;
+        }
+        /* Section dividers */
+        .section-divider {
+            height: 4px;
+            background: linear-gradient(90deg, #ff9900, #232f3e);
+            margin: 50px 0;
+            border-radius: 2px;
+        }
+        /* Lab header */
+        .lab-header {
+            background: linear-gradient(135deg, #232f3e, #37475a);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin: 30px 0 20px;
+        }
+        .lab-header h2 {
+            color: white;
+            border-bottom: none;
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+        .lab-header p {
+            color: #d5dbdb;
+            margin-bottom: 0;
+        }
+        /* Feature cards */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .feature-card {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 20px;
+            transition: box-shadow 0.2s;
+        }
+        .feature-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .feature-card h4 {
+            margin-top: 0;
+            color: #0073bb;
+        }
+        .feature-card p {
+            font-size: 14px;
+            color: #545b64;
+            margin-bottom: 0;
+        }
+        /* Steps */
+        .step {
+            display: flex;
+            gap: 16px;
+            margin: 16px 0;
+            align-items: flex-start;
+        }
+        .step-number {
+            background: #ff9900;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .step-content {
+            flex: 1;
+        }
+        /* Prompt box */
+        .prompt-box {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+            position: relative;
+        }
+        .prompt-box::before {
+            content: "💬 Prompt";
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c757d;
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: white;
+            padding: 0 6px;
+        }
+        /* Footer */
+        .footer {
+            background: #232f3e;
+            color: #d5dbdb;
+            text-align: center;
+            padding: 30px;
+            font-size: 13px;
+        }
+        .footer a {
+            color: #ff9900;
+            text-decoration: none;
+        }
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-content">
+        <span style="font-size:24px;">☁️</span>
+        <span class="header-title">Workshop Studio — 使用 Kiro 构建带 AI Agent 聊天机器人的电商网站</span>
+    </div>
+</div>
+
+<div class="layout">
+    <nav class="sidebar">
+        <div class="nav-section">目录</div>
+        <a href="#intro" class="active">介绍</a>
+        <a href="#prerequisites">前提条件</a>
+        <a href="#option1">&nbsp;&nbsp;选项 1：自建环境</a>
+        <a href="#option2">&nbsp;&nbsp;选项 2：AWS 远程桌面</a>
+        <a href="#option2-ssm">&nbsp;&nbsp;选项 2.1：SSM Fleet Manager</a>
+        <a href="#lab1">实验 1：Vibe Coding</a>
+        <a href="#lab2">实验 2：Steering</a>
+        <a href="#lab3">实验 3：外部知识（MCP）</a>
+        <a href="#lab3-mcp">&nbsp;&nbsp;选项 1：MCP 配置</a>
+        <a href="#lab3-powers">&nbsp;&nbsp;选项 2：Kiro Powers</a>
+        <a href="#lab4">实验 4：规范驱动开发</a>
+        <a href="#lab5">实验 5：Hooks</a>
+        <a href="#summary">总结</a>
+    </nav>
+
+    <main class="main-content">
+
+        <!-- ========== 介绍 ========== -->
+        <section id="intro">
+            <h1>介绍</h1>
+            <h2>使用 Kiro 构建带 AI Agent 聊天机器人的电商网站</h2>
+            <p>欢迎来到本动手实验 Workshop！在这里，你将学习如何使用 <strong>Kiro</strong>（一个 AI 驱动的开发环境）构建一个完整的电商网站，并集成智能 AI Agent 聊天机器人。本 Workshop 展示了现代 AI 工具如何加速全栈开发，从概念到生产就绪的应用程序。</p>
+
+            <h3>什么是 Kiro？</h3>
+            <p>Kiro 是一个 AI Agent 驱动的 IDE，帮助你通过规范驱动开发、Agent Hooks 和自然语言编码辅助，从原型到生产。它通过 AI 驱动的功能加速构建，这些功能能理解你的整个代码库，将提示转换为结构化规范，并自动化重复性任务。</p>
+
+            <h3>核心能力</h3>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>📋 Specs（规范）</h4>
+                    <p>使用结构化规范来规划和构建功能，将需求分解为详细的实施计划</p>
+                </div>
+                <div class="feature-card">
+                    <h4>⚡ Hooks（钩子）</h4>
+                    <p>通过智能触发器自动化重复任务，响应文件变更和开发事件</p>
+                </div>
+                <div class="feature-card">
+                    <h4>💬 Agentic Chat</h4>
+                    <p>通过与 Kiro 的自然语言对话来构建功能，Kiro 能理解你的项目上下文</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🎯 Steering（引导）</h4>
+                    <p>通过 Markdown 文件为 Kiro 提供自定义规则和项目特定上下文来引导其行为</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔌 MCP Servers</h4>
+                    <p>通过模型上下文协议连接外部工具和数据源</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔒 隐私优先</h4>
+                    <p>通过企业级安全和隐私保护确保代码安全</p>
+                </div>
+            </div>
+
+            <h3>你将构建什么</h3>
+            <p>在整个 Workshop 中，你将创建一个综合性的三层电商 Web 应用，包括：</p>
+            <ul>
+                <li>基于 <strong>React</strong> 的前端，具有响应式 UI 和交互式商品浏览</li>
+                <li>基于 <strong>Node.js</strong> 的后端，包含 RESTful API 和业务逻辑</li>
+                <li><strong>SQL 数据库</strong>，具有合理的商品和购物车数据模式设计</li>
+                <li>AI 驱动的聊天机器人，使用 <strong>Strands Agents SDK</strong> 和 <strong>Amazon Bedrock Nova Pro</strong></li>
+                <li>完整的用户工作流，包括商品发现、购物车管理和智能助手</li>
+            </ul>
+
+            <h3>你将学到什么</h3>
+            <p>本 Workshop 涵盖五个 AI 辅助开发的核心领域：</p>
+            <table>
+                <thead>
+                    <tr><th>Lab</th><th>主题</th><th>学习内容</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Lab 1</td><td>🚀 Vibe Coding</td><td>通过自然语言提示体验快速应用开发，在几分钟内生成完整的全栈应用</td></tr>
+                    <tr><td>Lab 2</td><td>🎯 Steering</td><td>学习为 AI Agent 提供上下文引导和编码标准，以生成一致、高质量的代码</td></tr>
+                    <tr><td>Lab 3</td><td>🔌 MCP</td><td>集成外部工具和文档源，扩展 AI Agent 的能力</td></tr>
+                    <tr><td>Lab 4</td><td>📋 Spec-Driven Dev</td><td>掌握结构化开发工作流，包含正式的需求、设计和实现阶段</td></tr>
+                    <tr><td>Lab 5</td><td>⚡ Hooks</td><td>通过事件驱动的 AI Agent 执行来自动化开发工作流</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== 前提条件 ========== -->
+        <section id="prerequisites">
+            <h1>前提条件</h1>
+            <h2>概述</h2>
+            <p>本 Workshop 假设你熟悉 AWS 服务，如 <a href="https://aws.amazon.com/bedrock/">Amazon Bedrock</a> 和 <a href="https://aws.amazon.com/iam/">IAM</a>。同时，具备 Python 和 JavaScript 编码经验更佳。</p>
+            <p>你可以通过以下方式运行本 Workshop：</p>
+            <ul>
+                <li><a href="#option1">选项 1：使用自己的电脑</a></li>
+                <li><a href="#option2">选项 2：AWS 提供的远程桌面</a></li>
+            </ul>
+
+            <div class="info-box">
+                <p>如果是 AWS 活动，我们将提供预装 Kiro 和所有依赖项的远程桌面。本 Workshop 支持在以下区域运行：</p>
+                <ul>
+                    <li><strong>us-east-1</strong>（弗吉尼亚北部） — 默认区域</li>
+                    <li><strong>eu-central-1</strong>（法兰克福）</li>
+                    <li><strong>ap-southeast-1</strong>（新加坡）</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="option1">
+            <h2>选项 1：使用自己的电脑</h2>
+            <h3>搭建你自己的环境</h3>
+            <p>运行本 Workshop 需要安装和配置以下组件：</p>
+            <ul>
+                <li><strong>Node.js 18.x+</strong> — 用于运行电商应用的前端和后端</li>
+                <li><strong>Python 3.8+</strong> — 用于开发工具和后端集成</li>
+                <li><strong>uv</strong> — 快速 Python 包管理器，用于 MCP 服务器</li>
+            </ul>
+
+            <h4>安装 Node.js</h4>
+            <div class="step">
+                <span class="step-number">1</span>
+                <div class="step-content">
+                    <p><strong>下载 Node.js：</strong>访问 <a href="https://nodejs.org/">https://nodejs.org/</a>，下载 LTS 版本（推荐 18.x 或更高版本）</p>
+                </div>
+            </div>
+            <div class="step">
+                <span class="step-number">2</span>
+                <div class="step-content">
+                    <p><strong>安装 Node.js：</strong></p>
+                    <ul>
+                        <li>Windows：运行 <code>.msi</code> 安装程序</li>
+                        <li>macOS：运行 <code>.pkg</code> 安装程序或使用 Homebrew：<code>brew install node</code></li>
+                        <li>Linux：使用包管理器或从官方网站下载</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="step">
+                <span class="step-number">3</span>
+                <div class="step-content">
+                    <p><strong>验证安装：</strong></p>
+                    <pre><code>node --version
+npm --version</code></pre>
+                </div>
+            </div>
+
+            <h4>安装 Python</h4>
+            <div class="step">
+                <span class="step-number">1</span>
+                <div class="step-content"><p>访问 <a href="https://www.python.org/downloads/">https://www.python.org/downloads/</a>，下载 Python 3.8 或更高版本</p></div>
+            </div>
+            <div class="step">
+                <span class="step-number">2</span>
+                <div class="step-content">
+                    <p><strong>安装：</strong></p>
+                    <ul>
+                        <li>Windows：运行安装程序，确保勾选 "Add Python to PATH"</li>
+                        <li>macOS：<code>brew install python</code></li>
+                        <li>Linux：<code>sudo apt install python3 python3-pip python-is-python3</code></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="step">
+                <span class="step-number">3</span>
+                <div class="step-content">
+                    <p><strong>验证安装：</strong></p>
+                    <pre><code>python --version
+pip --version</code></pre>
+                    <div class="info-box">
+                        <p>对于 macOS，如果 <code>python</code> 命令未找到，可以创建别名：</p>
+                        <pre><code>echo 'alias python="python3"' >> ~/.zshrc
+echo 'alias pip="pip3"' >> ~/.zshrc</code></pre>
+                        <p>然后关闭当前终端窗口并打开新窗口。</p>
+                    </div>
+                </div>
+            </div>
+
+            <h4>安装 uv</h4>
+            <p>uv 是一个快速的 Python 包安装器和解析器，Kiro 用它来管理 Python 依赖和 MCP 服务器。</p>
+            <ul>
+                <li>Windows：<code>powershell -c "irm https://astral.sh/uv/install.ps1 | iex"</code></li>
+                <li>macOS/Linux：<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></li>
+                <li>使用 pip：<code>pip install uv</code></li>
+            </ul>
+            <pre><code>uv --version</code></pre>
+            <div class="info-box warning">
+                <p>⚠️ 如果 <code>uv</code> 命令未找到，请关闭当前终端窗口并打开新窗口。</p>
+            </div>
+
+            <h4>准备 AWS 凭证</h4>
+            <div class="info-box">
+                <p><strong>注意：</strong>如果你参加的是 AWS 托管活动，请跳过此部分。活动将提供带有凭证的 AWS 账户。</p>
+            </div>
+            <p>AWS 凭证用于访问 Bedrock Nova Pro 模型以实现 AI Agent 功能。确保你的 AWS 凭证具有访问 Amazon Bedrock 和 Nova Pro 模型所需的 IAM 权限，即 <code>AmazonBedrockFullAccess</code>。</p>
+
+            <h4>安装 Kiro</h4>
+            <div class="step">
+                <span class="step-number">1</span>
+                <div class="step-content"><p>访问 <a href="https://kiro.dev/downloads/">https://kiro.dev/downloads/</a> 并下载安装程序</p></div>
+            </div>
+            <div class="step">
+                <span class="step-number">2</span>
+                <div class="step-content"><p>打开下载的文件，按照操作系统说明安装</p></div>
+            </div>
+            <div class="step">
+                <span class="step-number">3</span>
+                <div class="step-content"><p>打开 Kiro IDE 开始编码！</p></div>
+            </div>
+
+            <h4>首次运行</h4>
+            <ol>
+                <li>首次打开 Kiro 时，系统会要求你使用首选方式登录（社交账号或 AWS 登录选项）</li>
+                <li>登录后，可选择导入 VS Code 设置和扩展（可跳过）。选择喜欢的主题，允许 Kiro 设置 Shell 集成</li>
+                <li>到达欢迎页面</li>
+            </ol>
+
+            <h4>Kiro 入门</h4>
+            <p><strong>打开项目：</strong></p>
+            <div class="info-box">
+                <p>创建一个名为 <code>kiro-folder</code> 的文件夹作为本 Workshop 的项目目录</p>
+            </div>
+            <ul>
+                <li>使用 File > Open Folder 选择你的项目目录</li>
+                <li>或将项目文件夹拖放到 Kiro 中</li>
+                <li>或在命令行中运行 <code>kiro .</code></li>
+            </ul>
+            <p><strong>启动聊天会话：</strong></p>
+            <ul>
+                <li>键盘快捷键：<code>Cmd+L</code>（Mac）或 <code>Ctrl+L</code>（Windows/Linux）</li>
+                <li>命令面板：<code>Cmd+Shift+P</code>（Mac）或 <code>Ctrl+Shift+P</code>（Windows/Linux），搜索 "Kiro: Open Chat"</li>
+                <li>辅助侧边栏：<code>Cmd+Opt+B</code>（Mac）或 <code>Ctrl+Alt+B</code></li>
+            </ul>
+        </section>
+
+        <section id="option2">
+            <h2>选项 2：AWS 提供的远程桌面</h2>
+            <h3>登录 Workshop Studio AWS 账户</h3>
+            <p>如果你参加 AWS Immersion Day、公开 Workshop 或类似的讲师指导活动，你将获得一个已预配置的临时 AWS 账户。</p>
+
+            <p><strong>开始之前：</strong></p>
+            <ul>
+                <li>从所有浏览器窗口注销所有 AWS 账户</li>
+                <li>查阅活动的条款和条件。不要上传任何个人或机密信息</li>
+                <li>AWS 账户仅在 Workshop 期间可用</li>
+                <li>检查使用的 AWS 区域</li>
+            </ul>
+
+            <p><strong>获取访问：</strong></p>
+            <div class="step"><span class="step-number">1</span><div class="step-content"><p>访问 <a href="https://catalog.workshops.aws/">https://catalog.workshops.aws/</a> 并点击 Get started</p></div></div>
+            <div class="step"><span class="step-number">2</span><div class="step-content"><p>输入讲师分发的 12 位活动访问码，点击 Next</p></div></div>
+            <div class="step"><span class="step-number">3</span><div class="step-content"><p>选择 Email one-time password (OTP) 登录</p></div></div>
+            <div class="step"><span class="step-number">4</span><div class="step-content"><p>输入邮箱，接收一次性验证码（9 位），并使用它登录</p></div></div>
+            <div class="step"><span class="step-number">5</span><div class="step-content"><p>查阅条款和条件，点击 Join event</p></div></div>
+            <div class="step"><span class="step-number">6</span><div class="step-content"><p>到达活动仪表板。注意底部面板中的 <strong>RDPAddress</strong>、<strong>RDPPassword</strong> 和 <strong>RDPUsername</strong></p></div></div>
+            <div class="step"><span class="step-number">7</span><div class="step-content"><p>选择 Open AWS console，确认右上角用户为 WSParticipantRole/Participant</p></div></div>
+
+            <h3>远程桌面设置</h3>
+            <h4>步骤 1：启用 RDP 访问</h4>
+            <ol>
+                <li>导航到 EC2 控制台的 Security Groups 页面</li>
+                <li>找到 Security group name 以 <code>kiro-</code> 开头的条目</li>
+                <li>点击 Edit inbound rules</li>
+                <li>找到 RDP 规则（端口 3389），将 Source 从 <code>0.0.0.0/32</code> 改为 <strong>My IP</strong></li>
+                <li>点击 Save rules</li>
+            </ol>
+            <div class="info-box warning">
+                <p>⚠️ 安全说明：此步骤将 RDP 访问限制为仅来自你当前 IP 地址。如果更换网络或 IP 变化，需要重复此步骤。</p>
+            </div>
+
+            <h4>步骤 2：连接到实例</h4>
+            <p>获取连接详细信息后，使用远程桌面客户端连接：</p>
+            <ol>
+                <li>打开远程桌面连接</li>
+                <li>在 "Computer" 字段输入 RDPAddress</li>
+                <li>点击 "Connect"</li>
+                <li>输入 RDPUsername 和 RDPPassword，点击 "OK"</li>
+            </ol>
+
+            <div class="info-box">
+                <p><strong>备选 RDP 方案：</strong>如果你的机器限制了出站 RDP 连接（端口 3389），可以使用 AWS Systems Manager (SSM) Fleet Manager 连接到你的 EC2 实例。请参阅下方 <a href="#option2-ssm">选项 2.1：AWS SSM Fleet Manager</a> 的说明进行连接，然后回到本部分继续后续步骤。</p>
+            </div>
+
+            <h3 id="option2-kiro">在远程桌面中使用 Kiro</h3>
+            <h4>启动 Kiro</h4>
+            <p>登录 Windows EC2 后，桌面上有 Kiro 快捷方式。双击 Kiro 快捷方式启动 Kiro。</p>
+
+            <h4>登录</h4>
+            <ol>
+                <li>首次打开 Kiro 时，系统会要求你使用首选方式登录，包括社交账号和 AWS 登录选项。了解更多关于 <a href="https://kiro.dev/docs/getting-started/authentication/">认证方式</a>。</li>
+                <li>登录后，可选择导入 VS Code 设置和扩展（可跳过）。选择喜欢的主题，允许 Kiro 设置 Shell 集成，使 Agent 能代表你执行命令。</li>
+                <li>最后到达 Getting started 页面。</li>
+            </ol>
+
+            <h4>打开项目</h4>
+            <p>要使用 Kiro，你需要先打开一个项目。项目文件夹已为你创建在 <code>C:\kiro-workshop</code>。要在 Kiro 中打开它，你可以点击 Getting Started 标签上的 Open a project 按钮，或使用 File > Open Folder 选择项目目录。</p>
+            <p>浏览到 <code>C:\kiro-workshop</code> 并选择该文件夹。</p>
+
+            <h4>访问 Kiro 面板</h4>
+            <p>点击活动栏（左侧边栏）中的 Kiro Ghost 图标。此面板提供对所有 Kiro AI 驱动功能的访问。</p>
+
+            <h4>启动聊天会话</h4>
+            <p>聊天面板默认打开。如果没有，有多种方式访问：</p>
+            <ul>
+                <li>键盘快捷键：按 <code>Cmd+L</code>（Mac）或 <code>Ctrl+L</code>（Windows/Linux）打开聊天面板</li>
+                <li>命令面板：按 <code>Cmd+Shift+P</code>（Mac）或 <code>Ctrl+Shift+P</code>（Windows/Linux），搜索 "Kiro: Open Chat"</li>
+                <li>辅助侧边栏：使用 <code>Cmd+Opt+B</code>（Mac）或 <code>Ctrl+Alt+B</code> 切换右侧顶栏的 Kiro 聊天图标</li>
+            </ul>
+        </section>
+
+        <!-- ========== Option 2.1: AWS SSM Fleet Manager ========== -->
+        <section id="option2-ssm">
+            <h2>选项 2.1：AWS SSM Fleet Manager</h2>
+            <p>以下说明将指导你使用 AWS Systems Manager Fleet Manager 远程桌面登录到 AWS 提供的带有 Kiro 的 EC2 实例。</p>
+
+            <h3>通过 Fleet Manager 连接</h3>
+            <div class="step"><span class="step-number">1</span><div class="step-content"><p>在 AWS 管理控制台中，导航到 <a href="https://console.aws.amazon.com/ec2/home#Instances:instanceState=running">EC2 Instances</a> 页面。</p></div></div>
+            <div class="step"><span class="step-number">2</span><div class="step-content"><p>你应该看到一个名为 <strong>Kiro</strong> 的运行中实例。选中它旁边的复选框，然后点击 <strong>Connect</strong> 按钮。</p></div></div>
+            <div class="step"><span class="step-number">3</span><div class="step-content">
+                <p>在 Connect to instance 页面：</p>
+                <ul>
+                    <li>选择 <strong>RDP Client</strong> 标签</li>
+                    <li>然后选择 <strong>Connect using Fleet Manager</strong> 单选按钮</li>
+                    <li>点击 <strong>Fleet Manager Remote Desktop</strong> 按钮。这将在另一个浏览器标签中为此实例打开 Fleet Manager</li>
+                </ul>
+            </div></div>
+            <div class="step"><span class="step-number">4</span><div class="step-content">
+                <p>在 Remote Desktop 页面：</p>
+                <ul>
+                    <li>确保选中 <strong>User credentials</strong> 单选按钮</li>
+                    <li>在 Username 中输入 <code>Administrator</code></li>
+                    <li>在 Password 字段中输入你之前从 Event Dashboard 活动输出中复制的密码。如果勾选 Show password 框，可以确认粘贴的值是否正确</li>
+                    <li>成功输入凭证后点击 <strong>Connect</strong></li>
+                </ul>
+            </div></div>
+
+            <p>当你的桌面显示在 Web 浏览器中时，表示你已成功连接。你可以点击 <strong>Maximize</strong> 按钮进入全屏模式。</p>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Lab 1 ========== -->
+        <section id="lab1">
+            <div class="lab-header">
+                <h2>🚀 实验 1：Vibe Coding</h2>
+                <p>通过自然语言快速构建完整的电商网站</p>
+            </div>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何使用 Kiro 的 <strong>Vibe Coding</strong> 功能，通过自然语言提示快速构建完整的电商网站。Vibe Coding 是 Kiro 最强大的能力 — 将高层描述转换为功能完整的应用程序，几乎不需要手动编码。</p>
+
+            <p><strong>你将构建：</strong></p>
+            <ul>
+                <li>具有现代架构的三层电商 Web 应用</li>
+                <li>基于 React 的前端，具有响应式 UI 和交互组件</li>
+                <li>基于 Node.js 的后端，包含 RESTful API 和业务逻辑</li>
+                <li>SQL 数据库，具有合理的数据模式设计和数据关系</li>
+                <li>完整的用户工作流，包括商品浏览和购物车管理</li>
+            </ul>
+
+            <p><strong>你将学到：</strong></p>
+            <ul>
+                <li>如何为复杂应用开发编写有效的提示</li>
+                <li>理解 Kiro 的代码生成和项目脚手架能力</li>
+                <li>测试和验证 AI 生成的应用</li>
+                <li>排除全栈开发中的常见问题</li>
+                <li>通过对话式开发迭代和优化应用</li>
+            </ul>
+
+            <h3>开始 Vibe！</h3>
+            <p>在 Kiro 的聊天面板中，选择 <strong>Vibe</strong> 模式，发送以下提示：</p>
+            <div class="prompt-box">
+<pre><code>Build a simple e-commerce website with three web pages, including 
+1. Home page with product list of 20 sample products (use emoji to simulate product pictures)
+2. Product page with product description, price, quantity, add-to-cart button, and sample user reviews
+3. Shopping Cart page with product to be purchased list, total cost, and action buttons such as quantity update and item delete
+
+The web application should be based on 3-tier architecture, including 
+- React based frontend for rendering UI
+- Node.js based backend with application logics like add and remove items in shopping cart
+- SQL based database to store products and shopping cart items</code></pre>
+            </div>
+
+            <p>Vibe Coding 完成后，发送以下提示启动应用：</p>
+            <div class="prompt-box">
+                <pre><code>Start the application</code></pre>
+            </div>
+
+            <p>Kiro 会将请求转换为终端命令，并在执行前征求你的同意。点击绿色播放图标运行命令。</p>
+            <p>电商网站应通过浏览器自动打开。如果没有，访问 <code>http://localhost:3000</code>。</p>
+
+            <h3>测试应用</h3>
+            <ol>
+                <li><strong>浏览商品：</strong>在首页导航，点击不同商品</li>
+                <li><strong>加入购物车：</strong>将多个商品添加到购物车</li>
+                <li><strong>查看购物车：</strong>进入购物车页面查看商品</li>
+                <li><strong>更新数量：</strong>尝试更改商品数量</li>
+                <li><strong>删除商品：</strong>测试商品删除功能</li>
+            </ol>
+
+            <h3>⚠️ 常见问题排查</h3>
+            <table>
+                <thead><tr><th>问题</th><th>发送给 Kiro 的提示</th></tr></thead>
+                <tbody>
+                    <tr><td>首页不显示商品</td><td><code>Home page doesn't show any product</code></td></tr>
+                    <tr><td>购物车功能不工作</td><td><code>Shopping Cart's item removal function is not working</code></td></tr>
+                    <tr><td>应用无法启动</td><td><code>The application is not starting properly.</code></td></tr>
+                </tbody>
+            </table>
+
+            <h3>实验 1 结束</h3>
+            <div class="prompt-box"><pre><code>Stop the application</code></pre></div>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Lab 2 ========== -->
+        <section id="lab2">
+            <div class="lab-header">
+                <h2>🎯 实验 2：Steering（引导）</h2>
+                <p>为 AI Agent 设置编码标准和项目上下文</p>
+            </div>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何使用 Kiro 的 <strong>Steering</strong> 功能为 AI Agent 提供上下文引导和标准。Steering 允许你建立项目特定的规则、编码标准和架构指南，Kiro 在生成代码和提供建议时会遵循这些规则。</p>
+            <p>Steering 作为 Kiro 的持久记忆，帮助它理解你项目的上下文、约束和偏好。</p>
+
+            <h3>生成 Steering 文档</h3>
+            <p>点击活动栏中的 Kiro Ghost 图标。在 <strong>AGENT STEERING</strong> 部分，点击 <strong>Generate Steering Docs</strong> 按钮。</p>
+            <p>Kiro 将创建三个基础文件：</p>
+            <ol>
+                <li><strong><code>product.md</code></strong> — 产品概览：定义产品目的、目标用户、关键功能和业务目标</li>
+                <li><strong><code>tech.md</code></strong> — 技术栈：记录框架、库、开发工具和技术约束</li>
+                <li><strong><code>structure.md</code></strong> — 项目结构：概述文件组织、命名约定、导入模式和架构决策</li>
+            </ol>
+
+            <h3>添加自定义 Steering 文档</h3>
+            <h4>自行创建</h4>
+            <div class="step"><span class="step-number">1</span><div class="step-content"><p>导航到 Kiro 面板中的 Steering 部分</p></div></div>
+            <div class="step"><span class="step-number">2</span><div class="step-content"><p>点击 <strong>+</strong> 按钮创建新的 <code>.md</code> 文件</p></div></div>
+            <div class="step"><span class="step-number">3</span><div class="step-content"><p>选择 <strong>Workspace agent steering</strong></p></div></div>
+            <div class="step"><span class="step-number">4</span><div class="step-content"><p>输入描述性文件名（例如 <code>python-venv.md</code>）</p></div></div>
+            <div class="step"><span class="step-number">5</span><div class="step-content"><p>复制以下指导内容并保存：</p></div></div>
+<pre><code># Technology Stack and Conventions
+
+## Python Environment Management
+- **Virtual Environments:** Always use Python virtual environments (venv) for dependency management.
+- **Preferred Tool:** Utilize `venv` for creating and managing virtual environments.
+- **Activation:** Ensure virtual environments are activated before running Python scripts or installing packages.
+- **Dependency Installation:** Install project dependencies within the activated virtual environment using `pip`.</code></pre>
+
+            <h4>上传自定义 Steering 文件</h4>
+            <p>你也可以直接上传 Steering 文件到 <code>.kiro/steerings</code>。下载示例文件：</p>
+            <ul>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/blob/main/.kiro/steering/development-standards.md">development-standards.md</a></li>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/blob/main/.kiro/steering/python-best-practices.md">python-best-practices.md</a></li>
+            </ul>
+
+            <h3>Steering 示例参考</h3>
+            <ul>
+                <li><a href="https://kiro.dev/docs/steering/#common-steering-file-strategies">Kiro 官方文档</a></li>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/tree/main/.kiro/steering">GitHub 最佳实践</a></li>
+            </ul>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Lab 3 ========== -->
+        <section id="lab3">
+            <div class="lab-header">
+                <h2>🔌 实验 3：利用外部知识编码</h2>
+                <p>通过 MCP 和 Kiro Powers 扩展 AI 能力</p>
+            </div>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何通过连接外部知识源和专用工具来扩展 Kiro 的能力。这对于使用最新文档、API 和领域专业知识进行 AI 驱动开发至关重要。</p>
+
+            <p><strong>为什么外部知识重要：</strong></p>
+            <ul>
+                <li>来自官方源的最新文档</li>
+                <li>针对特定技术和框架的专用工具</li>
+                <li>通过精选知识库获得领域专业知识</li>
+                <li>频繁变化的实时信息</li>
+            </ul>
+
+            <p><strong>本实验为实验 4 做准备，确保 Kiro 能访问：</strong></p>
+            <ul>
+                <li>Strands Agents SDK 文档 — 构建 AI Agent 的完整指南</li>
+                <li>最新 API 参考 — 当前的方法签名和示例</li>
+                <li>最佳实践 — 精选的模式和工作流</li>
+                <li>故障排除资源 — 常见问题和解决方案</li>
+            </ul>
+
+            <h3>两种外部知识集成方法：</h3>
+            <p>你可以在两种强大的方法之间选择来扩展 Kiro 的能力：</p>
+
+            <p><strong>选项 1：模型上下文协议（MCP）</strong></p>
+            <p>直接服务器集成 — 将 Kiro 连接到提供专用工具和数据源的 MCP 服务器。这种方法为你提供：</p>
+            <ul>
+                <li>对服务器配置的细粒度控制</li>
+                <li>直接访问 MCP 工具生态系统</li>
+                <li>自定义服务器开发能力</li>
+                <li>手动配置和管理</li>
+            </ul>
+
+            <p><strong>选项 2：Kiro Powers</strong></p>
+            <p>打包的知识包 — 安装预配置的 Powers，它们会根据项目上下文自动激活。这种方法提供：</p>
+            <ul>
+                <li>从精选市场一键安装</li>
+                <li>基于关键词和上下文的自动激活</li>
+                <li>捆绑的文档、工具和工作流</li>
+                <li>社区驱动的生态系统</li>
+            </ul>
+
+            <div class="info-box success">
+                <p><strong>建议：</strong>如果你是外部知识集成的新手，建议从 Kiro Powers 开始以获得流畅的体验。如果需要自定义集成或想了解底层 MCP 协议，可以探索 MCP 选项。</p>
+                <p>两种方法都将为你准备好实验 4 聊天机器人开发所需的 Strands Agents SDK 知识。</p>
+            </div>
+        </section>
+
+        <!-- ========== Lab 3 Option 1: MCP Configuration ========== -->
+        <section id="lab3-mcp">
+            <h2>选项 1：MCP 配置</h2>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何在 Kiro 中直接配置和使用 MCP（模型上下文协议）服务器。你将把 Strands Agents MCP Server 添加到你的配置中，测试其功能，并探索 MCP 如何使 Kiro 访问专用工具和文档。</p>
+
+            <h3>什么是 MCP？</h3>
+            <p>MCP 是一种协议，允许 Kiro 与外部服务器通信以访问专用工具和信息。例如，AWS Documentation MCP 服务器提供工具，可以在 Kiro 中直接搜索、阅读和获取 AWS 文档的推荐。</p>
+            <p>通过 MCP，你可以：</p>
+            <ul>
+                <li>访问专业知识库和文档</li>
+                <li>与外部服务和 API 集成</li>
+                <li>使用领域特定的工具扩展 Kiro 的能力</li>
+                <li>为你的特定工作流创建自定义工具</li>
+            </ul>
+
+            <h3>前提条件</h3>
+            <p>uv 对于在本实验中运行 MCP 服务器至关重要。确保你的环境中已安装 uv：</p>
+            <p>安装状态检查：</p>
+            <pre><code>uv --version</code></pre>
+            <p>如果未安装，请按照以下步骤操作：</p>
+            <ul>
+                <li>Windows：<code>powershell -c "irm https://astral.sh/uv/install.ps1 | iex"</code></li>
+                <li>macOS/Linux：<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></li>
+                <li>使用 pip 安装：<code>pip install uv</code></li>
+            </ul>
+            <div class="info-box warning">
+                <p>⚠️ 注意：如果安装后 <code>uv</code> 命令未找到，请重启 Kiro IDE。</p>
+            </div>
+
+            <h3>添加 MCP Server 到 Kiro</h3>
+            <p>浏览 <a href="https://github.com/strands-agents/mcp-server">https://github.com/strands-agents/mcp-server</a> 查看 Installation - Kiro example 部分的 MCP 配置。</p>
+            <p>在 Kiro IDE 中，点击活动栏（左侧边栏）中的 Kiro Ghost 图标。在 <strong>MCP SERVERS</strong> 部分，点击编辑按钮或任何工具名称以在聊天中插入占位提示。在本 Workshop 中，我们添加 Strands Agents MCP Server 以提供对完整 Strands Agents 文档的精选文档访问：</p>
+
+<pre><code>{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "env": {},
+      "disabled": true,
+      "autoApprove": []
+    },
+    "strands-agents": {
+      "command": "uvx",
+      "args": ["strands-agents-mcp-server"],
+      "env": {
+        "FASTMCP_LOG_LEVEL": "INFO"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "search_docs",
+        "fetch_doc"
+      ]
+    }
+  }
+}</code></pre>
+
+            <p>保存 <code>mcp.json</code> 文件。你应该在 MCP SERVERS 部分看到 MCP Servers 状态显示为 Connected（带 ✅）。</p>
+
+            <div class="info-box">
+                <p><strong>注意：</strong>如果 Kiro 无法连接 Strands Agents MCP Server，你可以通过发送以下提示让 Kiro 排查故障：<code>Fail to connect strands-agents MCP server</code></p>
+            </div>
+
+            <h3>测试 MCP Server</h3>
+            <p>在 MCP SERVERS 部分，展开 strands-agents，你会看到有两个工具 — <code>search_docs</code> 和 <code>fetch_doc</code>。右键点击 <code>search_docs</code> 工具，然后选择 <strong>Test Tool</strong>。</p>
+
+            <p>提示 <code>Help me test the MCP tool search_docs from the strands-agents server</code> 会在 Kiro 的聊天面板中生成。运行该提示以测试工具。展开每个 Called MCP tool 单元格查看工具使用详情。</p>
+
+            <p>你也可以通过在 Kiro 的聊天面板中询问 Strands Agents 相关问题来测试 Strands Agents MCP Server。</p>
+            <p>例如：</p>
+            <div class="prompt-box">
+                <pre><code>How to create a simple agent with Strands Agents?</code></pre>
+            </div>
+            <p>Kiro 通过 MCP Server 搜索和获取 Strands Agents 文档，具备了回答你问题的 Strands Agents 知识。</p>
+
+            <h3>MCP 示例</h3>
+            <p>更多 MCP 示例参考：</p>
+            <ul>
+                <li><a href="https://github.com/awslabs/mcp">https://github.com/awslabs/mcp</a></li>
+                <li><a href="https://github.com/github/github-mcp-server">https://github.com/github/github-mcp-server</a></li>
+                <li><a href="https://github.com/sooperset/mcp-atlassian">https://github.com/sooperset/mcp-atlassian</a></li>
+            </ul>
+        </section>
+
+        <!-- ========== Lab 3 Option 2: Kiro Powers ========== -->
+        <section id="lab3-powers">
+            <h2>选项 2：Kiro Powers</h2>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将探索 Kiro Powers 作为 MCP 集成的替代方法。你将安装 Strands Agents SDK Power，测试其功能，并学习 Powers 如何提供动态的、基于关键词激活的专用工具和知识访问。</p>
+
+            <h3>什么是 Kiro Powers？</h3>
+            <p>Kiro Powers 为你的 AI Agent 提供对任何技术的即时专业知识访问。Powers 将你的工具、工作流和最佳实践打包成 Kiro 可以按需激活的格式。当你提到相关关键词时，Kiro 会自动加载该 Power 的上下文和工具。</p>
+            <p>与一次性加载所有 MCP 工具不同，Powers 根据对话中的关键词动态激活。当你开始一项任务时，Kiro：</p>
+            <ol>
+                <li>读取任务描述</li>
+                <li>根据任务评估已安装的 Powers</li>
+                <li>仅将相关的 Powers 加载到上下文中</li>
+            </ol>
+
+            <p><strong>Powers 的不同之处：</strong></p>
+            <ol>
+                <li><strong>动态 MCP 工具加载</strong> — 传统 MCP 服务器预先加载所有工具。Powers 按需加载工具，减少基础上下文使用</li>
+                <li><strong>开放生态系统</strong> — 浏览来自发布合作伙伴的精选 Powers，包括 Datadog、Dynatrace、Figma、Neon、Netlify、Postman、Supabase、Stripe、Strands SDK 和 AWS Aurora。从 GitHub URL 安装社区构建的 Powers，或创建和分享你自己的</li>
+                <li><strong>一键安装</strong> — 直接在 Kiro 或 kiro.dev 上浏览 Powers。点击 "Install" 即可自动注册。无需 JSON 配置文件，无需命令行设置</li>
+            </ol>
+
+            <h3>前提条件</h3>
+            <p>uv 对于在本实验中运行 MCP 服务器至关重要。确保你的环境中已安装 uv：</p>
+            <p>安装状态检查：</p>
+            <pre><code>uv --version</code></pre>
+            <p>如果未安装，请按照以下步骤操作：</p>
+            <ul>
+                <li>Windows：<code>powershell -c "irm https://astral.sh/uv/install.ps1 | iex"</code></li>
+                <li>macOS/Linux：<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></li>
+                <li>使用 pip 安装：<code>pip install uv</code></li>
+            </ul>
+            <div class="info-box warning">
+                <p>⚠️ 注意：如果安装后 <code>uv</code> 命令未找到，请重启 Kiro IDE。</p>
+            </div>
+
+            <h3>安装 Strands Agents SDK Power</h3>
+            <p>在 Kiro IDE 中，点击活动栏（左侧边栏）中带闪电的 Kiro Ghost 图标打开 Kiro Powers 列表。选择 <strong>Build an agent with Strands</strong>，然后在 Power 页面中点击 <strong>+ Install</strong>。</p>
+
+            <div class="info-box">
+                <p><strong>找不到 Power？</strong></p>
+                <p>如果你在 Available Kiro powers 列表中找不到 "Build an agent with Strands"：</p>
+                <ol>
+                    <li>点击 <strong>Add Custom Power</strong></li>
+                    <li>点击 "Import power from GitHub"</li>
+                    <li>粘贴 <code>https://github.com/kirodotdev/powers/tree/main/strands</code> 然后按 Enter</li>
+                </ol>
+            </div>
+
+            <p>你可以在 Kiro 全局目录 <code>~/.kiro/powers/installed/strands</code> 中找到 Strands Agents SDK Power 的安装，它从 <a href="https://github.com/kirodotdev/powers/tree/main/strands">GitHub 仓库</a> 拉取。一个 Power 是一个统一的包，包含：</p>
+            <ol>
+                <li><strong><code>POWER.md</code></strong> — 告诉 Agent 它有哪些可用的 MCP 工具以及何时使用它们的引导文件</li>
+                <li><strong><code>mcp.json</code></strong> — MCP 服务器的工具和连接详情</li>
+                <li><strong>Steering/hooks</strong> — 在 IDE 事件上运行或通过斜杠命令执行的自动化任务（可选）</li>
+            </ol>
+
+            <p>点击活动栏（左侧边栏）中的 Kiro Ghost 图标。在 MCP SERVERS 部分，你应该看到 Strands Agents SDK Power MCP Servers 状态显示为 Connected（带 ✅）。</p>
+
+            <div class="info-box">
+                <p><strong>注意：</strong>如果 Kiro 无法连接 Strands Agents SDK Power MCP Server，你可以通过发送以下提示让 Kiro 排查故障：<code>Fail to connect power-strands-strands-agents MCP server</code></p>
+            </div>
+
+            <h3>测试 Kiro Power</h3>
+            <p>在 MCP SERVERS 部分，展开 strands-agents，你会看到有两个工具 — <code>search_docs</code> 和 <code>fetch_doc</code>。右键点击 <code>search_docs</code> 工具，然后选择 <strong>Test Tool</strong>。</p>
+
+            <p>提示 <code>Learn and use the strands power</code> 会在 Kiro 的聊天面板中生成。运行该提示以测试工具。展开每个 Called MCP tool 单元格查看工具使用详情。你也可以点击聊天顶部的 Restore 并确认，以移除 Kiro Power 测试创建的任何文件。</p>
+
+            <p>你也可以通过在 Kiro 的聊天面板中询问 Strands Agents 相关问题来测试 Strands Agents SDK Power。</p>
+            <p>例如：</p>
+            <div class="prompt-box">
+                <pre><code>What are the steps to create a simple agent with Strands Agents?</code></pre>
+            </div>
+            <p>Kiro 通过 Strands Agents SDK Power MCP Server 搜索和获取 Strands Agents 文档，具备了回答你问题的 Strands Agents 知识。</p>
+
+            <h3>Kiro Powers 参考</h3>
+            <p>更多 Kiro Powers 参考：</p>
+            <ul>
+                <li><a href="https://github.com/kirodotdev/powers">https://github.com/kirodotdev/powers</a></li>
+                <li><a href="https://kiro.dev/docs/powers/">https://kiro.dev/docs/powers/</a></li>
+                <li><a href="https://kiro.dev/docs/powers/create/">https://kiro.dev/docs/powers/create/</a></li>
+            </ul>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Lab 4 ========== -->
+        <section id="lab4">
+            <div class="lab-header">
+                <h2>📋 实验 4：规范驱动开发</h2>
+                <p>通过结构化工作流构建 AI 聊天机器人</p>
+            </div>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何使用 Kiro 的 <strong>规范驱动开发</strong>功能，通过结构化、有条理的方法构建复杂应用。与 Vibe Coding 的对话式风格不同，规范驱动开发遵循正式的软件开发生命周期。</p>
+
+            <p><strong>你将构建：</strong></p>
+            <ul>
+                <li>集成到现有电商网站的 AI 驱动聊天机器人服务</li>
+                <li>基于 Python 的后端，使用 Strands Agents SDK 和 Nova Pro LLM</li>
+                <li>独立的微服务，通过 API 与主后端集成</li>
+                <li>基于库存数据的智能商品推荐</li>
+                <li>具有操作能力的交互式聊天界面</li>
+            </ul>
+
+            <h3>Vibe vs Spec 使用建议</h3>
+            <table>
+                <thead><tr><th>场景</th><th>使用 Vibe</th><th>使用 Spec</th></tr></thead>
+                <tbody>
+                    <tr><td>交互式问答</td><td>✅</td><td></td></tr>
+                    <tr><td>快速解答</td><td>✅</td><td></td></tr>
+                    <tr><td>探索性编码</td><td>✅</td><td></td></tr>
+                    <tr><td>复杂功能开发</td><td></td><td>✅</td></tr>
+                    <tr><td>团队协作</td><td></td><td>✅</td></tr>
+                    <tr><td>需要文档记录</td><td></td><td>✅</td></tr>
+                </tbody>
+            </table>
+
+            <h3>构建聊天机器人</h3>
+            <p>在 Kiro 的聊天面板中，打开新会话。选择 <strong>Spec</strong> 模式，发送以下提示：</p>
+            <div class="prompt-box">
+<pre><code>Build a shopping assistant chatbot service based on Strands Agents SDK, with Bedrock Nova Pro as the underlying LLM.
+Use the environment variable to specify AWS credential for Nova Pro access, including access key, secret key, and optional session token. 
+
+Build the chatbot service with Python based Strands Agents SDK and Bedrock Nova Pro as the underlying LLM, as well as a HTTP server for API request from frontend popup chatbot. 
+Use environment variable to specify AWS credential for Bedrock Nova Pro access, including access key, secret key, and optional session token. Another option is to use Bedrock API key with environment variable AWS_BEARER_TOKEN_BEDROCK.
+The chatbot service should be an independent service to backend, but with API integration to interact with backend functions.</code></pre>
+            </div>
+
+            <p>Kiro 生成三个关键文件，遵循 <strong>需求 → 设计 → 实现</strong> 的三阶段工作流：</p>
+            <ol>
+                <li><strong><code>requirements.md</code></strong> — 以结构化 EARS 表示法捕获用户故事和验收标准</li>
+                <li><strong><code>design.md</code></strong> — 记录技术架构、序列图和实现考虑</li>
+                <li><strong><code>tasks.md</code></strong> — 提供包含离散、可跟踪任务的详细实施计划</li>
+            </ol>
+
+            <h3>1. 需求阶段</h3>
+            <p>模拟 SDLC 规划阶段。审查需求规范，如需修改请进行调整。然后点击 <strong>Move to design phase</strong>。</p>
+
+            <h3>2. 设计阶段</h3>
+            <p>模拟 SDLC 设计阶段。审查设计规范，如需修改请进行调整。然后点击 <strong>Move to implementation plan</strong>。</p>
+
+            <h3>3. 实现阶段</h3>
+            <p>模拟 SDLC 实现阶段。选择 <strong>Keep optional tasks (faster MVP)</strong> 以提高效率。</p>
+
+            <h3>任务执行</h3>
+            <p>在 <code>task.md</code> 中，逐个点击每个任务上方的 ⚡ <strong>Start task</strong> 按钮执行任务。或者发送：</p>
+            <div class="prompt-box"><pre><code>Execute all tasks in the spec</code></pre></div>
+
+            <div class="info-box warning">
+                <p>⚠️ 不建议一次性执行所有任务，推荐按任务逐个执行以获得更好的结果。完成所有任务大约需要 20-30 分钟。</p>
+            </div>
+
+            <h4>配置 AWS 凭证</h4>
+            <p>任务完成后，在聊天机器人服务文件夹下的 <code>.env</code> 文件中更新 AWS 凭证：</p>
+<pre><code>AWS_ACCESS_KEY_ID=xxxxxxx
+AWS_SECRET_ACCESS_KEY=yyyyyyy
+AWS_SESSION_TOKEN=zzzzzzzzzzzzzzzzzzzzz
+AWS_REGION=us-east-1</code></pre>
+
+            <div class="info-box warning">
+                <p>⚠️ 临时 AWS 凭证 1 小时后过期。过期后需要重新获取并更新 <code>.env</code> 中的值。</p>
+            </div>
+
+            <h3>启动应用</h3>
+            <div class="prompt-box"><pre><code>Start the chatbot service, backend and frontend if not running.</code></pre></div>
+
+            <h3>测试聊天机器人</h3>
+            <ol>
+                <li><code>Hello</code></li>
+                <li><code>What products do you have?</code></li>
+                <li><code>Add &lt;product_name&gt; to cart</code></li>
+                <li><code>Show me the cart</code></li>
+                <li><code>Clear my cart</code></li>
+                <li><code>What do you suggest to buy for hiking?</code></li>
+                <li><code>Add all suggested items to cart</code></li>
+            </ol>
+
+            <h3>⚠️ 常见问题排查</h3>
+            <table>
+                <thead><tr><th>问题</th><th>发送给 Kiro 的提示</th></tr></thead>
+                <tbody>
+                    <tr><td>聊天机器人图标不显示</td><td><code>Chatbot icon doesn't appear in frontend.</code></td></tr>
+                    <tr><td>无响应/虚假响应</td><td><code>Chatbot has no response or provide dummy response after I ask question in the frontend.</code></td></tr>
+                    <tr><td>商品列表错误</td><td><code>Chatbot list the products out of the inventory in this e-commerce website.</code></td></tr>
+                    <tr><td>不添加商品到购物车</td><td><code>Chatbot doesn't add the product to shopping cart from my request.</code></td></tr>
+                    <tr><td>购物车页面不更新</td><td><code>Shopping cart page doesn't update automatically after chatbot helps to add a product in cart.</code></td></tr>
+                    <tr><td>应用无法启动</td><td><code>The application is not starting properly.</code></td></tr>
+                </tbody>
+            </table>
+
+            <h3>实验 4 结束</h3>
+            <div class="prompt-box"><pre><code>Stop the application</code></pre></div>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Lab 5 ========== -->
+        <section id="lab5">
+            <div class="lab-header">
+                <h2>⚡ 实验 5：Hooks（钩子）</h2>
+                <p>通过事件驱动自动化开发工作流</p>
+            </div>
+
+            <h3>概述</h3>
+            <p>在本实验中，你将学习如何创建和使用 <strong>Kiro Agent Hooks</strong> 来基于 IDE 事件自动执行任务。你将创建一个文档同步钩子，当文件变更时自动更新项目文档。</p>
+
+            <h3>创建 Hook</h3>
+            <div class="step"><span class="step-number">1</span><div class="step-content"><p>点击活动栏中的 Kiro Ghost 图标</p></div></div>
+            <div class="step"><span class="step-number">2</span><div class="step-content"><p>在 <strong>AGENT HOOKS</strong> 部分，点击 <strong>+</strong> 按钮</p></div></div>
+            <div class="step"><span class="step-number">3</span><div class="step-content"><p>在创建页面中，点击底部的 <strong>Update my documentation</strong></p></div></div>
+            <div class="step"><span class="step-number">4</span><div class="step-content"><p>按 Enter 或点击 Submit</p></div></div>
+
+            <p>你将看到 <strong>Documentation Sync</strong> 钩子已创建。审查钩子设置。</p>
+
+            <p>Agent 钩子系统遵循简单的两步流程：</p>
+            <ol>
+                <li><strong>事件检测：</strong>系统监控 IDE 中的特定事件</li>
+                <li><strong>自动操作：</strong>当事件发生时，执行操作</li>
+            </ol>
+
+            <h4>手动触发</h4>
+            <p>Agent Hook 也支持手动触发。展开 Event 列表，选择 <strong>Manual Trigger</strong>。然后点击 AGENT HOOKS 列表中 Documentation Sync 旁的播放按钮触发更新。</p>
+
+            <p>Kiro 会更新文档，包括 <code>README.md</code> 和实验 2 中生成的 Steering 文件。</p>
+
+            <h3>上传自定义 Hook 文件</h3>
+            <p>你可以直接上传 Hook 文件到 <code>.kiro/hooks</code>。示例文件：</p>
+            <ul>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/blob/main/.kiro/hooks/security-scan-on-dependency-change.kiro.hook">security-scan-on-dependency-change.kiro.hook</a></li>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/blob/main/.kiro/hooks/translation-update.kiro.hook">translation-update.kiro.hook</a></li>
+            </ul>
+
+            <h3>Hook 示例参考</h3>
+            <ul>
+                <li><a href="https://kiro.dev/docs/hooks/examples/">Kiro 官方文档</a></li>
+                <li><a href="https://github.com/awsdataarchitect/kiro-best-practices/tree/main/.kiro/hooks">GitHub 最佳实践</a></li>
+            </ul>
+        </section>
+
+        <div class="section-divider"></div>
+
+        <!-- ========== Summary ========== -->
+        <section id="summary">
+            <div class="lab-header">
+                <h2>🎉 总结</h2>
+                <p>恭喜完成本 Workshop！</p>
+            </div>
+
+            <h3>你完成了什么</h3>
+            <p><strong>🏗️ 构建了完整的电商应用</strong></p>
+            <ul>
+                <li>创建了包含 React 前端、Node.js 后端和 SQL 数据库的三层 Web 应用</li>
+                <li>实现了核心电商功能，包括商品浏览、购物车管理和用户工作流</li>
+                <li>集成了由 Strands Agents SDK 和 Amazon Bedrock Nova Pro 驱动的智能 AI 聊天机器人</li>
+                <li>开发了具有独立聊天机器人服务和 API 集成的微服务架构</li>
+            </ul>
+
+            <p><strong>🚀 掌握了 AI 驱动的开发工作流</strong></p>
+            <ul>
+                <li><strong>Vibe Coding：</strong>通过自然语言提示快速原型</li>
+                <li><strong>Steering：</strong>建立项目特定的指导和编码标准</li>
+                <li><strong>MCP：</strong>通过服务器配置集成外部文档和工具</li>
+                <li><strong>Kiro Powers：</strong>动态、基于关键词的工具加载</li>
+                <li><strong>规范驱动开发：</strong>结构化的需求、设计和实现阶段</li>
+                <li><strong>Agent Hooks：</strong>事件驱动的自动化工作流</li>
+            </ul>
+
+            <h3>下一步</h3>
+            <ol>
+                <li><strong>从小处开始：</strong>使用 Vibe Coding 进行快速原型和概念验证</li>
+                <li><strong>建立标准：</strong>为团队创建 Steering 文档</li>
+                <li><strong>扩展能力：</strong>探索相关的 MCP 服务器和 Kiro Powers</li>
+                <li><strong>自动化任务：</strong>设置 Hooks 处理文档更新和质量检查</li>
+                <li><strong>系统化扩展：</strong>对复杂功能使用规范驱动开发</li>
+            </ol>
+
+            <div class="info-box success">
+                <p>人类创造力与 AI 能力的结合为更快构建复杂应用开辟了新的可能性，同时保持代码质量并遵循最佳实践。祝使用 Kiro 编码愉快！🚀</p>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<div class="footer">
+    <p>© 2008 - 2026, Amazon Web Services, Inc. or its affiliates. All rights reserved.</p>
+    <p><a href="http://aws.amazon.com/privacy">隐私政策</a> | <a href="http://aws.amazon.com/terms">使用条款</a></p>
+</div>
+
+</body>
+</html>
